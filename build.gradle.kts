@@ -52,7 +52,7 @@ mavenPublishing {
 
     pom {
         name.set("Lisovskyi JPA Spring Boot Starter")
-        description.set("JPA auto-configuration starter providing UUID/sequence identity strategies, auditable base entities, and Spring Security-aware auditing for Spring Boot")
+        description.set("JPA auto-configuration starter providing sequence identity generation, auditable base entities, and Spring Security-aware auditing for Spring Boot")
         inceptionYear.set("2026")
         url.set("https://github.com/lisovskyi-arsenii/jpa-spring-boot-starter")
         licenses {

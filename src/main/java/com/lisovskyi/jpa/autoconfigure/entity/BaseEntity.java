@@ -1,9 +1,11 @@
 package com.lisovskyi.jpa.autoconfigure.entity;
 
 import com.lisovskyi.jpa.autoconfigure.generator.EntitySequence;
+import jakarta.persistence.Entity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Id;
 import jakarta.persistence.MappedSuperclass;
+import org.hibernate.proxy.HibernateProxy;
 import lombok.*;
 
 import java.io.Serializable;
@@ -83,6 +85,13 @@ public abstract class BaseEntity implements Serializable {
         if (!(o instanceof BaseEntity that)) {
             return false;
         }
+        // Ids are unique per sequence, not across entity types. Related classes are allowed so that
+        // a proxy typed as a parent still equals the concrete instance it stands for.
+        Class<?> own = persistentClass(this);
+        Class<?> other = persistentClass(that);
+        if (!own.isAssignableFrom(other) && !other.isAssignableFrom(own)) {
+            return false;
+        }
         // Two transient entities (id == null) are never considered equal
         return getId() != null && Objects.equals(getId(), that.getId());
     }
@@ -96,6 +105,21 @@ public abstract class BaseEntity implements Serializable {
      */
     @Override
     public int hashCode() {
-        return getClass().hashCode();
+        // The topmost @Entity of the hierarchy: equals() accepts parent- and child-typed
+        // references to one row, so they must hash alike.
+        Class<?> type = persistentClass(this);
+        for (Class<?> parent = type.getSuperclass(); parent != null; parent = parent.getSuperclass()) {
+            if (parent.isAnnotationPresent(Entity.class)) {
+                type = parent;
+            }
+        }
+        return type.hashCode();
+    }
+
+    /** The entity class without initializing a lazy proxy. */
+    private static Class<?> persistentClass(Object entity) {
+        return entity instanceof HibernateProxy proxy
+                ? proxy.getHibernateLazyInitializer().getPersistentClass()
+                : entity.getClass();
     }
 }

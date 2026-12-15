@@ -81,7 +81,7 @@ public class EntitySequenceGenerator extends SequenceStyleGenerator {
         String allocationSize = null;
 
         try {
-            Class<?> entityClass = Class.forName(entityName);
+            Class<?> entityClass = loadEntityClass(entityName);
             SequenceSize customSize = entityClass.getAnnotation(SequenceSize.class);
             if (customSize != null) {
                 allocationSize = String.valueOf(customSize.size());
@@ -130,6 +130,22 @@ public class EntitySequenceGenerator extends SequenceStyleGenerator {
      * @param entityName the fully-qualified class name provided by Hibernate
      * @return the simple class name (part after the last {@code .})
      */
+    /**
+     * The context class loader sees application classes even when this jar is loaded by a parent
+     * loader (Spring DevTools). It is not reliable on every thread, so this jar's loader is the fallback.
+     */
+    private Class<?> loadEntityClass(String entityName) throws ClassNotFoundException {
+        ClassLoader context = Thread.currentThread().getContextClassLoader();
+        if (context != null) {
+            try {
+                return Class.forName(entityName, false, context);
+            } catch (ClassNotFoundException notVisibleToContext) {
+                // fall through
+            }
+        }
+        return Class.forName(entityName, false, getClass().getClassLoader());
+    }
+
     private String extractSimpleName(String entityName) {
         int lastDotIndex = entityName.lastIndexOf('.');
         return lastDotIndex >= 0 ? entityName.substring(lastDotIndex + 1) : entityName;
