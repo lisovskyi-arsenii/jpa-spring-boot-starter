@@ -2,7 +2,7 @@
 
 ![Java](https://img.shields.io/badge/Java-25-orange?logo=openjdk)
 ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.1.1-brightgreen?logo=springboot)
-![Version](https://img.shields.io/badge/version-1.0.2-blue)
+![Version](https://img.shields.io/badge/version-1.0.3-blue)
 ![License](https://img.shields.io/badge/license-Apache%202.0-green)
 
 A Spring Boot auto-configuration library that standardises JPA persistence across microservices. It provides a per-entity database-sequence identity strategy, a hierarchy of auditable base entities, and Spring Data JPA auditing wired automatically to the Spring Security context — all with zero boilerplate in consumer services.
@@ -41,7 +41,7 @@ It still builds on Hibernate's own `SequenceStyleGenerator`, so DDL generation, 
 
 ## Features
 
-- ✅ **Per-entity sequence ID generation** — `EntitySequenceGenerator` derives a dedicated `{entity_class_name}_seq_gen` sequence per entity. Pre-set IDs (tests, data migrations) are preserved on merge/programmatic insert.
+- ✅ **Per-entity sequence ID generation** — `EntitySequenceGenerator` derives a dedicated `{entity_class_name}_seq_gen` sequence per entity. Pre-set IDs (tests, data migrations) are preserved on `persist`, `merge` and `save` (they failed before 1.0.3). The price: merging a detached entity whose row was deleted in the meantime inserts it again instead of failing, and linking a new entity to a detached one costs one extra `SELECT`; add `@Version` where that matters.
 - ✅ **`@EntitySequence` / `@SequenceSize` annotations** — `@EntitySequence` wires the generator onto `BaseEntity.id`; `@SequenceSize` overrides the default allocation size (50) per entity class.
 - ✅ **Entity hierarchy**:
   - `BaseEntity` — sequence-generated `Long id`, proper `equals`/`hashCode` safe with Hibernate proxies; entities of unrelated types are never equal, even with the same id (since 1.0.2).
@@ -118,7 +118,7 @@ repositories {
 }
 
 dependencies {
-    implementation("io.github.lisovskyi-arsenii:lisovskyi-jpa-starter:1.0.2")
+    implementation("io.github.lisovskyi-arsenii:lisovskyi-jpa-starter:1.0.3")
 }
 ```
 
@@ -130,7 +130,7 @@ dependencies {
   <dependency>
     <groupId>io.github.lisovskyi-arsenii</groupId>
     <artifactId>lisovskyi-jpa-starter</artifactId>
-    <version>1.0.2</version>
+    <version>1.0.3</version>
   </dependency>
 </dependencies>
 ```
@@ -303,7 +303,7 @@ Neither the published artifact version nor its Maven `groupId` are set in `build
 
 ```properties
 group=io.github.lisovskyi-arsenii
-version=1.0.2
+version=1.0.3
 ```
 
 Gradle reads `group`/`version` automatically as the project coordinates, and `build.gradle.kts` just forwards them (`project.group`, `project.version`) into the `mavenPublishing { coordinates(...) }` block read by the `com.vanniktech.maven.publish` plugin — so they end up on the built JAR, the generated POM, and the Maven Central release without any extra wiring in the build script. To release a new version, bump the `version` line here.
