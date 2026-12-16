@@ -123,6 +123,18 @@ public class EntitySequenceGenerator extends SequenceStyleGenerator {
     }
 
     /**
+     * Without this Hibernate takes any entity that already has an id for a detached one, and both
+     * {@code persist} and {@code merge} fail before {@link #generate} is asked.
+     *
+     * <p>The price: merging a detached entity whose row was deleted in the meantime inserts it
+     * again instead of failing. Give an entity a {@code @Version} field where that matters.
+     */
+    @Override
+    public boolean allowAssignedIdentifiers() {
+        return true;
+    }
+
+    /**
      * Extracts the simple class name from a fully-qualified entity name.
      *
      * <p>For example: {@code com.example.UserEntity} → {@code UserEntity}.
