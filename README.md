@@ -39,6 +39,13 @@ It still builds on Hibernate's own `SequenceStyleGenerator`, so DDL generation, 
 
 ---
 
+## Changes in 1.0.3
+
+- An id assigned by the caller works with `persist`, `merge` and `save`.
+- **GraalVM native image (and any AOT build):** `createdBy` / `updatedBy` are filled. Before, they silently stayed `null`.
+
+---
+
 ## Features
 
 - ✅ **Per-entity sequence ID generation** — `EntitySequenceGenerator` derives a dedicated `{entity_class_name}_seq_gen` sequence per entity. Pre-set IDs (tests, data migrations) are preserved on `persist`, `merge` and `save` (they failed before 1.0.3). The price: merging a detached entity whose row was deleted in the meantime inserts it again instead of failing, and linking a new entity to a detached one costs one extra `SELECT`; add `@Version` where that matters.

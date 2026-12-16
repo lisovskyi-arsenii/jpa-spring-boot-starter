@@ -1,6 +1,8 @@
 package com.lisovskyi.jpa.autoconfigure;
 
 import com.lisovskyi.jpa.autoconfigure.audit.SecurityAuditorAware;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.config.BeanPostProcessor;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.AutoConfigureAfter;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
@@ -12,6 +14,7 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
+import org.springframework.data.auditing.AuditingHandler;
 import org.springframework.data.domain.AuditorAware;
 import org.springframework.data.jpa.repository.config.EnableJpaAuditing;
 
@@ -69,6 +72,27 @@ public class JpaAutoConfiguration {
     @ConditionalOnClass(name = "org.springframework.security.core.context.SecurityContextHolder")
     public AuditorAware<String> auditorAware() {
         return new SecurityAuditorAware();
+    }
+
+    /**
+     * Hands the auditor to the auditing handler. Spring Data autowires it by type, which code
+     * generated ahead of time does not keep: in a native image {@code createdBy} and
+     * {@code updatedBy} would silently stay empty.
+     *
+     * @param auditors the {@code AuditorAware} beans of the application
+     * @return a post-processor of the {@code jpaAuditingHandler} bean
+     */
+    @Bean
+    static BeanPostProcessor jpaAuditorWiring(ObjectProvider<AuditorAware<?>> auditors) {
+        return new BeanPostProcessor() {
+            @Override
+            public Object postProcessBeforeInitialization(Object bean, String beanName) {
+                if ("jpaAuditingHandler".equals(beanName) && bean instanceof AuditingHandler handler) {
+                    auditors.ifUnique(handler::setAuditorAware);
+                }
+                return bean;
+            }
+        };
     }
 
     /**
